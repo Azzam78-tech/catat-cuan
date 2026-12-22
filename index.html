@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="id">
 <meta charset="utf-8">
-<title>Buku Kas</title>
-<meta name="claude:search" content="Buku Kas is a personal money tracker in Indonesian. You record and edit income and expenses, set a monthly budget, export CSV for Excel, in rupiah by category, see the monthly balance and spending per category, and delete entries. It looks like a simple cash book; also a budget or expense tracker.">
+<title>CatatCuan</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='2' y='10' width='60' height='44' rx='7' fill='%2314574a'/><rect x='2' y='18' width='60' height='9' fill='%230b2e27'/><rect x='9' y='33' width='13' height='10' rx='2' fill='%23f2c94c'/><path d='M9 49h30' stroke='white' stroke-width='3'/></svg>">
+<meta name="claude:search" content="CatatCuan is a personal money tracker in Indonesian. You record and edit income and expenses, set a monthly budget, export CSV for Excel, in rupiah by category, see the monthly balance and spending per category, and delete entries. It looks like a simple cash book; also a budget or expense tracker.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#eef4f1;--card:#fff;--ink:#12302b;--mute:#587069;--line:#cfded8;--in:#0f7a52;--out:#b3362c;--accent:#14574a;--on:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -29,7 +30,7 @@ li button{width:auto;font-size:.8rem;padding:.3rem .5rem}
 progress{width:100%;height:.45rem;accent-color:var(--accent)}
 </style>
 <main>
-<header><h1>Buku Kas</h1><input type="month" id="bulan" aria-label="Bulan"></header>
+<header><h1>CatatCuan</h1><input type="month" id="bulan" aria-label="Bulan"></header>
 <section class="saldo"><span class="mute">Saldo semua waktu</span><b id="saldo">Rp0</b>
 <div class="row"><span>Masuk bulan ini<br><strong class="in" id="masuk"></strong></span><span>Keluar bulan ini<br><strong class="out" id="keluar"></strong></span></div></section>
 <form id="f">
@@ -128,7 +129,7 @@ $("ekspor").onclick=()=>{
  const q=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
  const baris=[...data].sort((a,b)=>a.tgl.localeCompare(b.tgl)).map(x=>[x.tgl,x.tipe==="in"?"Pemasukan":"Pengeluaran",q(x.kat),q(x.ket),x.jml].join(";"));
  const l=document.createElement("a");l.href=URL.createObjectURL(new Blob(["\ufeffTanggal;Jenis;Kategori;Keterangan;Jumlah\n"+baris.join("\n")],{type:"text/csv"}));
- l.download="buku-kas.csv";l.click();setTimeout(()=>URL.revokeObjectURL(l.href),1000);
+ l.download="catatcuan.csv";l.click();setTimeout(()=>URL.revokeObjectURL(l.href),1000);
 };
 (async()=>{
  render();
