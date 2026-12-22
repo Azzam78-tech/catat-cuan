@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<title>Buku Kas</title>
+<meta name="claude:search" content="Buku Kas is a personal money tracker in Indonesian. You record and edit income and expenses, set a monthly budget, export CSV for Excel, in rupiah by category, see the monthly balance and spending per category, and delete entries. It looks like a simple cash book; also a budget or expense tracker.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef4f1;--card:#fff;--ink:#12302b;--mute:#587069;--line:#cfded8;--in:#0f7a52;--out:#b3362c;--accent:#14574a;--on:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1917;--card:#162522;--ink:#e3efea;--mute:#93ada5;--line:#2a413b;--in:#55cf9b;--out:#ff8a7d;--accent:#7fd3bd;--on:#0e1917;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1917;--card:#162522;--ink:#e3efea;--mute:#93ada5;--line:#2a413b;--in:#55cf9b;--out:#ff8a7d;--accent:#7fd3bd;--on:#0e1917;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1rem}
+h1{font-size:1.1rem;margin:0}h2{font-size:1rem;margin:1.5rem 0 .5rem}
+header,.row{display:flex;gap:.6rem;align-items:center;justify-content:space-between}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.6rem;width:100%;min-width:0}
+header input{width:auto}
+button{cursor:pointer}
+.saldo{margin:1rem 0;border-bottom:4px double var(--accent);padding-bottom:.8rem}
+.saldo b{display:block;font-size:2.2rem;font-variant-numeric:tabular-nums}
+.in{color:var(--in)}.out{color:var(--out)}.mute{color:var(--mute);font-size:.85rem}
+form{display:grid;gap:.6rem}
+.row>*{flex:1}
+[aria-pressed=true],.save{background:var(--accent);color:var(--on);border-color:var(--accent)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:.6rem;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--line)}
+li div{flex:1;min-width:0;overflow-wrap:anywhere}
+li button{width:auto;font-size:.8rem;padding:.3rem .5rem}
+progress{width:100%;height:.45rem;accent-color:var(--accent)}
+</style>
+<main>
+<header><h1>Buku Kas</h1><input type="month" id="bulan" aria-label="Bulan"></header>
+<section class="saldo"><span class="mute">Saldo semua waktu</span><b id="saldo">Rp0</b>
+<div class="row"><span>Masuk bulan ini<br><strong class="in" id="masuk"></strong></span><span>Keluar bulan ini<br><strong class="out" id="keluar"></strong></span></div></section>
+<form id="f">
+<div class="row"><button type="button" data-t="out" aria-pressed="true">Pengeluaran</button><button type="button" data-t="in" aria-pressed="false">Pemasukan</button></div>
+<input id="jml" inputmode="numeric" placeholder="Jumlah (Rp)" aria-label="Jumlah" required>
+<div class="row"><select id="kat" aria-label="Kategori"></select><input type="date" id="tgl" aria-label="Tanggal" required></div>
+<input id="ket" placeholder="Keterangan (opsional)" aria-label="Keterangan" maxlength="100">
+<button class="save" id="simpan" disabled>Simpan transaksi</button>
+<button type="button" id="batal" hidden>Batal edit</button>
+<span class="mute" id="status" role="status">Memuat data…</span>
+<button type="button" id="keLokal" hidden>Simpan di perangkat ini saja</button>
+</form>
+<h2>Anggaran bulanan</h2>
+<div class="row"><input id="ang" inputmode="numeric" placeholder="Batas pengeluaran (Rp)" aria-label="Anggaran bulanan"><button type="button" id="setAng" disabled>Simpan anggaran</button></div>
+<div id="sisa"></div>
+<h2>Pengeluaran per kategori</h2><div id="rekap"></div>
+<h2>Transaksi</h2><ul id="list"></ul>
+<p><button type="button" id="ekspor" hidden>Unduh untuk Excel (CSV)</button></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const KAT={out:["Makan","Transportasi","Belanja","Tagihan","Hiburan","Kesehatan","Lainnya"],in:["Gaji","Usaha","Bonus","Hadiah","Lainnya"]};
+const rp=n=>(n<0?"-":"")+"Rp"+Math.abs(n).toLocaleString("id-ID");
+const d=new Date(),today=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+let tipe="out",data=[],col=null,editId=null,anggaran=0,stop=null;
+$("tgl").value=today;$("bulan").value=today.slice(0,7);
+
+function setTipe(t){tipe=t;document.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t));
+$("kat").replaceChildren(...KAT[t].map(k=>new Option(k)));}
+document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>setTipe(b.dataset.t));
+setTipe("out");
+
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;}
+function render(){
+ const sum=(a,t)=>a.filter(x=>x.tipe===t).reduce((s,x)=>s+x.jml,0);
+ const bln=data.filter(x=>x.tgl.startsWith($("bulan").value)).sort((a,b)=>b.tgl.localeCompare(a.tgl)||b.id.localeCompare(a.id));
+ $("saldo").textContent=rp(sum(data,"in")-sum(data,"out"));
+ $("masuk").textContent=rp(sum(bln,"in"));$("keluar").textContent=rp(sum(bln,"out"));
+ const per={};bln.filter(x=>x.tipe==="out").forEach(x=>per[x.kat]=(per[x.kat]||0)+x.jml);
+ const tot=sum(bln,"out");
+ $("rekap").replaceChildren(...Object.entries(per).sort((a,b)=>b[1]-a[1]).map(([k,v])=>{
+  const w=el("div",""),p=el("progress","");p.max=tot;p.value=v;w.append(el("span",k+": "+rp(v)),p);return w;}));
+ if(!tot)$("rekap").append(el("span","Belum ada pengeluaran bulan ini.","mute"));
+ $("list").replaceChildren(...bln.map(x=>{
+  const li=el("li",""),i=el("div",x.kat+(x.ket?" – "+x.ket:"")),h=el("button","Hapus");
+  i.append(el("br",""),el("span",x.tgl.split("-").reverse().join("/"),"mute"));
+  h.onclick=()=>{if(h.textContent==="Hapus"){h.textContent="Yakin hapus?";setTimeout(()=>h.textContent="Hapus",3000);}else hapus(x.id);};
+  const u=el("button","Edit");
+  u.onclick=()=>{editId=x.id;setTipe(x.tipe);$("kat").value=x.kat;$("jml").value=x.jml.toLocaleString("id-ID");$("tgl").value=x.tgl;$("ket").value=x.ket;
+   $("simpan").textContent="Simpan perubahan";$("batal").hidden=false;$("f").scrollIntoView();};
+  li.append(i,el("strong",(x.tipe==="in"?"+":"-")+rp(x.jml),x.tipe),u,h);return li;}));
+ $("sisa").replaceChildren();
+ if(anggaran){const p=el("progress","");p.max=anggaran;p.value=Math.min(tot,anggaran);
+  $("sisa").append(p,el("span",tot>anggaran?"Melebihi anggaran "+rp(tot-anggaran):"Sisa "+rp(anggaran-tot)+" dari "+rp(anggaran),tot>anggaran?"out":"mute"));}
+ if(!bln.length)$("list").append(el("li","Belum ada transaksi. Isi formulir di atas untuk mulai mencatat.","mute"));
+}
+const lokal=()=>{try{localStorage.setItem("bukukas",JSON.stringify(data));return true}catch(e){return false}};
+function selesaiEdit(){editId=null;$("simpan").textContent="Simpan transaksi";$("batal").hidden=true;$("jml").value=$("ket").value="";}
+$("batal").onclick=selesaiEdit;
+function gagal(){$("status").textContent="Gagal menyimpan. Coba lagi, atau simpan di perangkat ini.";$("keLokal").hidden=false;}
+$("keLokal").onclick=()=>{try{localStorage.setItem("bukukas-lokal","1")}catch(e){}if(stop)stop();col=null;$("keLokal").hidden=true;selesaiEdit();pakaiLokal();};
+$("ang").oninput=e=>{const n=e.target.value.replace(/\D/g,"").slice(0,13);e.target.value=n?Number(n).toLocaleString("id-ID"):"";};
+$("setAng").onclick=async()=>{
+ const n=Number($("ang").value.replace(/\D/g,""));
+ try{if(col)await col.doc("anggaran").set({budget:n});else localStorage.setItem("bukukas-anggaran",n);
+  anggaran=n;render();$("status").textContent="Anggaran tersimpan.";}catch(e){gagal();}
+};
+async function hapus(id){
+ if(id===editId)selesaiEdit();
+ try{if(col)await col.doc(id).delete();else{data=data.filter(x=>x.id!==id);lokal();render();}}
+ catch(e){$("status").textContent="Gagal menghapus. Coba lagi.";}
+}
+$("jml").oninput=e=>{const n=e.target.value.replace(/\D/g,"").slice(0,13);e.target.value=n?Number(n).toLocaleString("id-ID"):"";};
+$("bulan").onchange=render;
+$("f").onsubmit=async e=>{
+ e.preventDefault();
+ const jml=Number($("jml").value.replace(/\D/g,""));
+ if(!jml){$("status").textContent="Isi jumlah lebih dari 0.";return;}
+ const x={tipe,jml,kat:$("kat").value,tgl:$("tgl").value,ket:$("ket").value.trim()},id=editId||Date.now().toString(36);
+ $("simpan").disabled=true;
+ try{
+  let ok=true;
+  if(col)await col.doc(id).set(x);else{data=data.filter(y=>y.id!==id);data.push({...x,id});ok=lokal();}
+  $("bulan").value=x.tgl.slice(0,7);selesaiEdit();
+  $("status").textContent=ok?"Transaksi tersimpan.":"Hanya tersimpan sampai halaman ditutup.";render();
+ }catch(err){gagal();}
+ $("simpan").disabled=false;
+};
+function pakaiLokal(){
+ try{data=JSON.parse(localStorage.getItem("bukukas"))||[];anggaran=Number(localStorage.getItem("bukukas-anggaran"))||0}catch(e){data=[];anggaran=0}
+ $("ang").value=anggaran?anggaran.toLocaleString("id-ID"):"";$("setAng").disabled=false;
+ $("status").textContent="Data disimpan di browser ini saja.";$("simpan").disabled=false;render();
+}
+$("ekspor").hidden=false;
+$("ekspor").onclick=()=>{
+ const q=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+ const baris=[...data].sort((a,b)=>a.tgl.localeCompare(b.tgl)).map(x=>[x.tgl,x.tipe==="in"?"Pemasukan":"Pengeluaran",q(x.kat),q(x.ket),x.jml].join(";"));
+ const l=document.createElement("a");l.href=URL.createObjectURL(new Blob(["\ufeffTanggal;Jenis;Kategori;Keterangan;Jumlah\n"+baris.join("\n")],{type:"text/csv"}));
+ l.download="buku-kas.csv";l.click();setTimeout(()=>URL.revokeObjectURL(l.href),1000);
+};
+(async()=>{
+ render();
+ let pilih;try{pilih=localStorage.getItem("bukukas-lokal")}catch(e){}
+ if(pilih)return pakaiLokal();
+ const db=window.claude&&await claude.use("db"),user=db&&await claude.use("user");
+ const uid=user&&await user.id();
+ if(!uid)return pakaiLokal();
+ col=db.collection("data/users/"+uid);
+ const t=setTimeout(()=>$("status").textContent="Data belum termuat. Periksa koneksi.",10000);
+ stop=col.onSnapshot(s=>{clearTimeout(t);const semua=s.docs.map(c=>({...c.data(),id:c.id}));
+  data=semua.filter(x=>x.id!=="anggaran");const a=semua.find(x=>x.id==="anggaran");anggaran=a?a.budget:0;
+  if(document.activeElement!==$("ang"))$("ang").value=anggaran?anggaran.toLocaleString("id-ID"):"";
+  $("simpan").disabled=$("setAng").disabled=false;
+  if($("status").textContent.startsWith("Memuat")||$("status").textContent.startsWith("Data belum"))$("status").textContent="Catatanmu tersimpan di akunmu.";render();},
+  ()=>{clearTimeout(t);$("status").textContent="Gagal memuat data. Buka ulang halaman.";$("keLokal").hidden=false;});
+})();
+</script>
