@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="id">
 <meta charset="utf-8">
-<title>CatatCuan</title>
+<title>Saldora</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#5138e0">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='2' y='10' width='60' height='44' rx='7' fill='%2314574a'/><rect x='2' y='18' width='60' height='9' fill='%230b2e27'/><rect x='9' y='33' width='13' height='10' rx='2' fill='%23f2c94c'/><path d='M9 49h30' stroke='white' stroke-width='3'/></svg>">
-<meta name="claude:search" content="CatatCuan is a personal money tracker in Indonesian. You record and edit income and expenses, set a monthly budget, export CSV for Excel, in rupiah by category, see the monthly balance and spending per category, and delete entries. It looks like a simple cash book; also a budget or expense tracker.">
+<meta name="theme-color" content="#111111">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='2' y='10' width='60' height='44' rx='7' fill='%23111111'/><rect x='2' y='18' width='60' height='9' fill='%23111111'/><rect x='9' y='33' width='13' height='10' rx='2' fill='%23f2c94c'/><path d='M9 49h30' stroke='white' stroke-width='3'/></svg>">
+<meta name="claude:search" content="Saldora is a personal money tracker in Indonesian. You record and edit income and expenses, set a monthly budget, export CSV for Excel, in rupiah by category, see the monthly balance and spending per category, and delete entries. It looks like a simple cash book; also a budget or expense tracker.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap");
@@ -35,10 +35,30 @@ li button{width:auto;font-size:.75rem;padding:.3rem .5rem}
 progress{width:100%;height:.6rem;accent-color:var(--accent)}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:.3rem;justify-content:center;background:var(--card);padding:.5rem .5rem calc(.5rem + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
 nav button{max-width:8rem;border:0}
+
+:root{--bg:#f4f4f2;--card:#fff;--ink:#111;--mute:#666;--line:#e1e1dd;--accent:#111;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#161616;--card:#222;--ink:#f1f1f1;--mute:#a3a3a3;--line:#383838;--accent:#f1f1f1;--on:#111}}
+.saldo{background:#0d0d0d;border:1px solid #333;box-shadow:0 10px 24px -14px #000;border-radius:16px;position:relative;min-height:14rem}
+.saldo::before{width:3rem;height:2.2rem;margin:.4rem 0 .8rem;background:linear-gradient(90deg,transparent 32%,#7d6530 32% 35%,transparent 35% 65%,#7d6530 65% 68%,transparent 68%),linear-gradient(#c9a85c 47%,#7d6530 47% 53%,#c9a85c 53%)}
+.merek{position:absolute;top:1.2rem;right:1.4rem;letter-spacing:.2em;font-weight:800;font-size:.8rem}
+.nfc{position:absolute;top:3.4rem;left:5.2rem;width:1.6rem;height:1.6rem;fill:none;stroke:#bbb;stroke-width:2}
+.nomor{font:1.05rem ui-monospace,monospace;letter-spacing:.14em;color:#d8d8d8;display:flex;justify-content:space-between;margin-bottom:.8rem}
+.kolom{display:flex;gap:.5rem;align-items:flex-end;height:10rem}
+.kolom>div{flex:1;display:flex;gap:3px;align-items:flex-end;justify-content:center;height:100%;position:relative;margin-bottom:1.4rem}
+.kolom i{width:40%;background:var(--in);border-radius:3px 3px 0 0;min-height:2px}.kolom i+i{background:var(--out)}
+.kolom small{position:absolute;bottom:-1.4rem;color:var(--mute)}
+#ai{white-space:pre-wrap}
+:root[data-theme=light]{--bg:#f4f4f2;--card:#fff;--ink:#111;--mute:#666;--line:#e1e1dd;--in:#08845a;--out:#d1345b;--accent:#111;--on:#fff;color-scheme:light}
+:root[data-theme=dark]{--bg:#161616;--card:#222;--ink:#f1f1f1;--mute:#a3a3a3;--line:#383838;--in:#4fdca5;--out:#ff7d9c;--accent:#f1f1f1;--on:#111;color-scheme:dark}
+nav button{padding:.7rem .2rem}
+#obrolan{max-height:50vh;overflow-y:auto;display:flex;flex-direction:column;gap:.5rem;margin-bottom:.6rem}
+#obrolan p{margin:0;padding:.6rem .8rem;border-radius:14px;background:var(--bg);white-space:pre-wrap;overflow-wrap:anywhere;max-width:85%;align-self:flex-start}
+#obrolan p.saya{background:var(--accent);color:var(--on);align-self:flex-end}
+#chatKode,#chatForm{margin-bottom:.6rem}#chatForm{display:flex;gap:.5rem}#chatForm button{width:auto}
 </style>
 <main>
-<header><h1>CatatCuan</h1><input type="month" id="bulan" aria-label="Bulan"></header>
-<section class="saldo"><span class="mute">Saldo semua waktu</span><b id="saldo">Rp0</b>
+<header><h1>Saldora</h1><div style="display:flex;gap:.5rem"><input type="month" id="bulan" aria-label="Bulan"><button type="button" id="tema" style="width:auto"></button></div></header>
+<section class="saldo"><b id="saldo">Rp0</b>
 <div class="row"><span>Masuk bulan ini<br><strong class="in" id="masuk"></strong></span><span>Keluar bulan ini<br><strong class="out" id="keluar"></strong></span></div></section>
 <form id="f">
 <div class="row"><button type="button" data-t="out" aria-pressed="true">Pengeluaran</button><button type="button" data-t="in" aria-pressed="false">Pemasukan</button></div>
@@ -142,7 +162,7 @@ $("ekspor").onclick=()=>{
  const q=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
  const baris=[...data].sort((a,b)=>a.tgl.localeCompare(b.tgl)).map(x=>[x.tgl,x.tipe==="in"?"Pemasukan":"Pengeluaran",q(x.kat),q(x.ket),x.jml].join(";"));
  const l=document.createElement("a");l.href=URL.createObjectURL(new Blob(["\ufeffTanggal;Jenis;Kategori;Keterangan;Jumlah\n"+baris.join("\n")],{type:"text/csv"}));
- l.download="catatcuan.csv";l.click();setTimeout(()=>URL.revokeObjectURL(l.href),1000);
+ l.download="saldora.csv";l.click();setTimeout(()=>URL.revokeObjectURL(l.href),1000);
 };
 (async()=>{
  render();
@@ -170,7 +190,7 @@ function jalankanRutin(){
  for(const q of ex.rutin)while(lanjut(q.akhir)<=today.slice(0,7)){
   const m=lanjut(q.akhir),[y,b]=m.split("-").map(Number),tgl=m+"-"+String(Math.min(q.hari,new Date(y,b,0).getDate())).padStart(2,"0");
   if(tgl>today)break;
-  data.push({id:q.id+"-"+m,tipe:q.tipe,jml:q.jml,kat:q.kat,ket:q.ket,tgl});q.akhir=m;
+  data.push({id:q.id+"-"+m,d:q.d,tipe:q.tipe,jml:q.jml,kat:q.kat,ket:q.ket,tgl});q.akhir=m;
  }
  if(lokal())simpanEx();
 }
@@ -200,7 +220,7 @@ const kirim=$("f").onsubmit;
 $("f").onsubmit=async e=>{e.preventDefault();const n=data.length,ulang=$("ulang").checked&&!editId;await kirim(e);
  if(ulang&&data.length>n){const x=data[data.length-1];ex.rutin.push({id:x.id,tipe:x.tipe,jml:x.jml,kat:x.kat,ket:x.ket,hari:Number(x.tgl.slice(8)),akhir:x.tgl.slice(0,7)});$("ulang").checked=false;jalankanRutin();render();}};
 $("cadang").onclick=()=>{const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([JSON.stringify({data,anggaran,ex})],{type:"application/json"}));
- l.download="catatcuan-cadangan-"+today+".json";l.click();setTimeout(()=>URL.revokeObjectURL(l.href),1000);};
+ l.download="saldora-cadangan-"+today+".json";l.click();setTimeout(()=>URL.revokeObjectURL(l.href),1000);};
 $("pulih").onclick=()=>$("file").click();
 $("file").onchange=async e=>{try{
   const j=JSON.parse(await e.target.files[0].text());
@@ -225,3 +245,38 @@ const buka=n=>{for(const k in tab)tab[k].forEach(e=>e.hidden=k!==n);[...nav.chil
 for(const k in tab){M.append(...tab[k]);const b=el("button",k);b.onclick=()=>buka(k);nav.append(b)}
 document.body.append(nav);buka("Catat");}
 </script>
+<script>
+{const k=M=>document.querySelector(M),sal=k(".saldo");
+sal.insertAdjacentHTML("afterbegin",'<svg class="nfc" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8q3 4 0 8M10 5q5 7 0 14M15 2q7 10 0 20"/></svg>');
+$("saldo").insertAdjacentHTML("afterend",'<div class="nomor" aria-hidden="true"><span>••••</span><span>••••</span><span>••••</span><span>'+today.slice(0,4)+'</span></div>');
+const box=$("rekap").parentNode;
+box.insertAdjacentHTML("beforeend",'<h2>Saran</h2><ul id="saran"></ul>');
+const angka=()=>{const b=$("bulan").value,[y,m]=b.split("-").map(Number),l=m===1?(y-1)+"-12":y+"-"+String(m-1).padStart(2,"0");
+ const hit=(p,t)=>data.filter(x=>x.tipe===t&&x.tgl.startsWith(p)).reduce((a,x)=>a+x.jml,0),per={};
+ data.filter(x=>x.tipe==="out"&&x.tgl.startsWith(b)).forEach(x=>per[x.kat]=(per[x.kat]||0)+x.jml);
+ return{bulan:b,pemasukan:hit(b,"in"),pengeluaran:hit(b,"out"),pengeluaranBulanLalu:hit(l,"out"),anggaran,perKategori:per};};
+const lama=render;render=()=>{lama();
+ const wadah=el("div","","kolom"),baris=[...$("grafik").children].map(w=>({label:w.firstChild.textContent.slice(0,2),v:[...w.querySelectorAll("progress")]}));
+ if(baris.length){baris.forEach(r=>{const c=el("div","");r.v.forEach(p=>{const i=el("i","");i.style.height=(p.value/p.max*100)+"%";i.title=rp(p.value);c.append(i)});c.append(el("small",r.label));wadah.append(c)});
+  $("grafik").replaceChildren(wadah,el("p","Hijau: pemasukan. Merah: pengeluaran.","mute"));}
+ const a=angka(),s=[],top=Object.entries(a.perKategori).sort((x,y)=>y[1]-x[1])[0];
+ if(!a.pemasukan&&!a.pengeluaran)s.push("Catat beberapa transaksi agar saran muncul.");
+ if(a.pengeluaran>a.pemasukan)s.push("Pengeluaran lebih besar "+rp(a.pengeluaran-a.pemasukan)+" dari pemasukan bulan ini.");
+ else if(a.pemasukan)s.push("Tersisa "+rp(a.pemasukan-a.pengeluaran)+" dari pemasukan bulan ini.");
+ if(top)s.push("Pengeluaran terbesar: "+top[0]+" ("+Math.round(top[1]/a.pengeluaran*100)+"%).");
+ if(a.pengeluaranBulanLalu&&a.pengeluaran>a.pengeluaranBulanLalu)s.push("Pengeluaran naik "+rp(a.pengeluaran-a.pengeluaranBulanLalu)+" dibanding bulan lalu.");
+ if(!anggaran)s.push("Pasang anggaran di tab Rencana supaya ada batas.");
+ $("saran").replaceChildren(...s.map(t=>el("li",t)));
+};
+$("bulan").onchange=render;
+render();}
+</script>
+<script>
+{let t;try{t=localStorage.getItem("saldora-tema")}catch(e){}
+const pakai=v=>{document.documentElement.dataset.theme=v;$("tema").textContent=v==="dark"?"☀️":"🌙";$("tema").setAttribute("aria-label",v==="dark"?"Mode terang":"Mode gelap");};
+pakai(t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
+$("tema").onclick=()=>{const v=document.documentElement.dataset.theme==="dark"?"light":"dark";pakai(v);try{localStorage.setItem("saldora-tema",v)}catch(e){}};}
+</script>
+<script src="fitur.js"></script>
+<script src="ui2.js"></script>
+<script src="ui3.js"></script>
