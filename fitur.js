@@ -62,11 +62,17 @@ render=()=>{siap();sebelum();
  $("kList").replaceChildren(...["out","in"].flatMap(t=>ex.kat[t].map(k=>{const li=el("li","");
   li.append(el("div",k+(t==="in"?" (pemasukan)":" (pengeluaran)")),tombol("Hapus",()=>{ex.kat[t]=ex.kat[t].filter(a=>a!==k);KAT[t].splice(KAT[t].indexOf(k),1);[...$("saring").options].find(o=>o.value===k)?.remove();delete ex.batas[k];setTipe(tipe);simpan();}));return li;})));
  const bln=today.slice(0,7),[y,m]=bln.split("-").map(Number),akhir=new Date(y,m,0).getDate(),hari=Number(today.slice(8));
- $("gList").replaceChildren(...ex.tagihan.map(g=>{const li=el("li",""),ok=g.lunas===bln;
-  li.append(el("div",g.nama+" "+(g.jml?rp(g.jml):"")+", tanggal "+g.tgl),tombol(ok?"Lunas ✓":"Tandai lunas",()=>{g.lunas=ok?"":bln;simpan();}),tombol("Hapus",()=>{ex.tagihan=ex.tagihan.filter(a=>a!==g);simpan();}));return li;}));
- const dekat=ex.tagihan.filter(g=>g.lunas!==bln&&Math.min(g.tgl,akhir)-hari<=3);
+ const nx=new Date(y,m,1),bln2=nx.getFullYear()+"-"+String(nx.getMonth()+1).padStart(2,"0"),akhir2=new Date(nx.getFullYear(),nx.getMonth()+1,0).getDate();
+ const jatuh=g=>{const depan=g.lunas>=bln,sisa=depan?akhir-hari+Math.min(g.tgl,akhir2):Math.min(g.tgl,akhir)-hari;return{g,periode:depan?bln2:bln,sisa,sudah:g.lunas>=bln2||(depan&&sisa>3)}};
+ const daftar=ex.tagihan.map(jatuh);
+ $("gList").replaceChildren(...daftar.map(({g,periode,sudah})=>{const li=el("li","");
+  li.append(el("div",g.nama+" "+(g.jml?rp(g.jml):"")+", tanggal "+g.tgl),tombol(sudah?"Lunas ✓":"Tandai lunas",()=>{
+   if(sudah){data=data.filter(x=>x.id!==g.trx);g.lunas=g.sebelum||"";g.trx="";}
+   else{g.sebelum=g.lunas;g.lunas=periode;g.trx="";if(g.jml){g.trx="tag-"+Date.now();data.push({id:g.trx,tipe:"out",jml:g.jml,kat:"Tagihan",ket:g.nama,tgl:today,d:ex.dompet[0]});}}
+   lokal();simpan();}),tombol("Hapus",()=>{ex.tagihan=ex.tagihan.filter(a=>a!==g);simpan();}));return li;}));
+ const dekat=daftar.filter(t=>!t.sudah&&t.sisa<=3);
  $("ingat").hidden=!dekat.length;
- $("ingat").textContent="Tagihan: "+dekat.map(g=>{const s=Math.min(g.tgl,akhir)-hari;return g.nama+(s<0?" (terlambat)":s?" ("+s+" hari lagi)":" (hari ini)")}).join(", ");
+ $("ingat").textContent="Tagihan: "+dekat.map(({g,sisa:n})=>g.nama+(n<0?" (terlambat)":n?" ("+n+" hari lagi)":" (hari ini)")).join(", ");
 };
 $("bulan").onchange=render;
 
